@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hashtag Manager - 標籤管理器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .input-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .hashtags-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .hashtag-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .hashtag-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .hashtag-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .color-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+
+        .color-dot:hover {
+            transform: scale(1.2);
+        }
+
+        .hashtag-name {
+            font-weight: bold;
+            color: #333;
+            flex: 1;
+        }
+
+        .hashtag-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-icon {
+            padding: 8px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: background 0.2s;
+        }
+
+        .btn-icon:hover {
+            background: rgba(0,0,0,0.1);
+        }
+
+        .color-picker {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            position: absolute;
+            top: 50px;
+            left: 0;
+            z-index: 10;
+            min-width: 200px;
+        }
+
+        .color-option {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .color-option:hover {
+            transform: scale(1.2);
+            border-color: #333;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .input-section {
+                flex-direction: column;
+            }
+
+            .hashtags-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>
+            <span>🏷️</span>
+            Hashtag Manager
+        </h1>
+        <p class="subtitle">管理你的標籤並自定義顏色</p>
+
+        <div class="input-section">
+            <input type="text" id="hashtagInput" placeholder="輸入新標籤 (例如: 工作)">
+            <button onclick="addHashtag()">➕ 添加</button>
+        </div>
+
+        <div id="hashtagsContainer" class="hashtags-grid"></div>
+        
+        <div id="emptyState" class="empty-state">
+            <div class="empty-state-icon">📝</div>
+            <p>還沒有標籤，開始添加吧！</p>
+        </div>
+    </div>
+
+    <script>
+        const PRESET_COLORS = [
+            '#FFB6C1', '#FF69B4', '#DDA0DD', '#E6E6FA', 
+            '#87CEEB', '#98FB98', '#F0E68C', '#FFA07A',
+            '#FFD700', '#FF6347', '#00CED1', '#9370DB'
+        ];
+
+        let hashtags = JSON.parse(localStorage.getItem('hashtags')) || [];
+        let hashtagColors = JSON.parse(localStorage.getItem('hashtagColors')) || {};
+        let activeColorPicker = null;
+
+        function saveData() {
+            localStorage.setItem('hashtags', JSON.stringify(hashtags));
+            localStorage.setItem('hashtagColors', JSON.stringify(hashtagColors));
+        }
+
+        function getColor(tag) {
+            return hashtagColors[tag] || '#E6E6FA';
+        }
+
+        function setColor(tag, color) {
+            hashtagColors[tag] = color;
+            saveData();
+            renderHashtags();
+        }
+
+        function addHashtag() {
+            const input = document.getElementById('hashtagInput');
+            const tag = input.value.trim();
+            
+            if (tag && !hashtags.includes(tag)) {
+                hashtags.push(tag);
+                saveData();
+                renderHashtags();
+                input.value = '';
+            }
+        }
+
+        function deleteHashtag(tag) {
+            if (confirm(`確定要刪除 #${tag} 嗎？`)) {
+                hashtags = hashtags.filter(t => t !== tag);
+                delete hashtagColors[tag];
+                saveData();
+                renderHashtags();
+            }
+        }
+
+        function renameHashtag(oldTag) {
+            const newTag = prompt('重命名標籤:', oldTag);
+            if (newTag && newTag.trim() && newTag.trim() !== oldTag) {
+                const trimmedTag = newTag.trim();
+                hashtags = hashtags.map(t => t === oldTag ? trimmedTag : t);
+                if (hashtagColors[oldTag]) {
+                    hashtagColors[trimmedTag] = hashtagColors[oldTag];
+                    delete hashtagColors[oldTag];
+                }
+                saveData();
+                renderHashtags();
+            }
+        }
+
+        function toggleColorPicker(tag, event) {
+            event.stopPropagation();
+            
+            if (activeColorPicker === tag) {
+                activeColorPicker = null;
+                renderHashtags();
+                return;
+            }
+
+            activeColorPicker = tag;
+            renderHashtags();
+        }
+
+        function renderHashtags() {
+            const container = document.getElementById('hashtagsContainer');
+            const emptyState = document.getElementById('emptyState');
+
+            if (hashtags.length === 0) {
+                container.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            
+            container.innerHTML = hashtags.map(tag => `
+                <div class="hashtag-card">
+                    <div class="hashtag-header">
+                        <div class="color-dot" 
+                             style="background-color: ${getColor(tag)}"
+                             onclick="toggleColorPicker('${tag}', event)">
+                        </div>
+                        <div class="hashtag-name">#${tag}</div>
+                        <div class="hashtag-actions">
+                            <button class="btn-icon" onclick="renameHashtag('${tag}')" title="重命名">
+                                ✏️
+                            </button>
+                            <button class="btn-icon" onclick="deleteHashtag('${tag}')" title="刪除">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                    ${activeColorPicker === tag ? `
+                        <div class="color-picker">
+                            ${PRESET_COLORS.map(color => `
+                                <div class="color-option" 
+                                     style="background-color: ${color}"
+                                     onclick="setColor('${tag}', '${color}'); activeColorPicker = null; renderHashtags();">
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        // Close color picker when clicking outside
+        document.addEventListener('click', () => {
+            if (activeColorPicker) {
+                activeColorPicker = null;
+                renderHashtags();
+            }
+        });
+
+        // Add hashtag on Enter key
+        document.getElementById('hashtagInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addHashtag();
+            }
+        });
+
+        // Initial render
+        renderHashtags();
+    </script>
+</body>
+</html>
